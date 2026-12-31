@@ -18,6 +18,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - name: Ambil library Supabase
+        run: >
+          curl -fsSL -o Terror/app/src/main/assets/supabase.js
+          https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js
+      - name: Tulis konfigurasi dari Secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          cfg = {"supabaseUrl": os.environ.get("SUPABASE_URL", "").strip(), "supabaseKey": os.environ.get("SUPABASE_ANON_KEY", "").strip()}
+          open("Terror/app/src/main/assets/config.js", "w").write("window.CONFIG = " + json.dumps(cfg) + ";\n")
+          if not all(cfg.values()):
+              print("::warning::Secrets Supabase kosong, co-op tidak aktif")
+          EOF
       - name: Build APK
         working-directory: Terror
         run: gradle assembleDebug --no-daemon
